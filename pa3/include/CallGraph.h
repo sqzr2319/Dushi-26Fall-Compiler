@@ -14,5 +14,8 @@ public:
   std::string toMermaid() const;
 
 private:
-  // TODO: You need to design the data structure for storing the CallGraph.
+  std::vector<std::string> nodes_;
+  std::set<std::string> nodeSet_;
+  std::vector<std::pair<std::string, std::string>> edges_;
+  std::set<std::pair<std::string, std::string>> edgeSet_;
 };

@@ -38,8 +38,9 @@ import time
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 BUILD_DIR = os.path.join(ROOT, "build")
-BIN_TYPECHECK = os.path.join(BUILD_DIR, "sysy_typecheck")
-BIN_CALLGRAPH = os.path.join(BUILD_DIR, "sysy_callgraph")
+EXE_SUFFIX = ".exe" if os.name == "nt" else ""
+BIN_TYPECHECK = os.path.join(BUILD_DIR, "sysy_typecheck" + EXE_SUFFIX)
+BIN_CALLGRAPH = os.path.join(BUILD_DIR, "sysy_callgraph" + EXE_SUFFIX)
 TEST_DIR = os.path.join(ROOT, "test")
 PART1_DIR = os.path.join(TEST_DIR, "part1")
 PART2_DIR = os.path.join(TEST_DIR, "part2")
@@ -106,7 +107,7 @@ def ensure_binary(binary):
                          capture_output=True, text=True)
     if cfg.returncode != 0:
         return "cmake configure failed:\n" + (cfg.stderr or cfg.stdout).strip()
-    target = os.path.basename(binary)
+    target = os.path.splitext(os.path.basename(binary))[0]
     build = subprocess.run(["cmake", "--build", BUILD_DIR, "--target", target,
                             "-j"], capture_output=True, text=True)
     if build.returncode != 0:
@@ -154,7 +155,8 @@ def run_part1():
     if not cases:
         print(f"{RED}[  ERROR   ]{RESET} no cases found under {PART1_DIR}")
         return 0, 0, []
-    with tempfile.TemporaryDirectory(prefix="pa3_part1_") as work:
+    os.makedirs(BUILD_DIR, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="pa3_part1_", dir=BUILD_DIR) as work:
         try:
             classpath = prepare_part1(work)
         except (OSError, RuntimeError, subprocess.TimeoutExpired) as exc:
@@ -218,8 +220,11 @@ def run_output_cases(case_dir, label, binary, stream, normalize=None):
         actual = result.stderr if stream == "stderr" else result.stdout
         if normalize:
             expected, actual = normalize(expected), normalize(actual)
-        ok = result.returncode == 0 and expected == actual
+        other_output = result.stdout if stream == "stderr" else result.stderr
+        ok = result.returncode == 0 and expected == actual and other_output == ""
         detail = "" if ok else diff_detail(expected, actual)
+        if other_output:
+            detail += "\nExtra output on the other stream:\n" + other_output
         if result.returncode != 0 and result.stderr.strip():
             detail = (detail + "\n" + result.stderr.strip()).strip()
         report_case(name, ok, elapsed, detail)

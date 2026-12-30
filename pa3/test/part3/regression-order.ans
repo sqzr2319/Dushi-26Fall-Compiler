@@ -1,0 +1,10 @@
+graph TD
+    f["f"]
+    g["g"]
+    h["h"]
+    main["main"]
+    isolated["isolated"]
+    main --> f
+    main --> g
+    main --> h
+    main --> main

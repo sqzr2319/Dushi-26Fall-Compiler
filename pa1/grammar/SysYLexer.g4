@@ -39,14 +39,14 @@ R_BRACKT : ']';
 COMMA     : ',';
 SEMICOLON : ';';
 
-// TODO: (Part1) finish the implementation of IDENT and INTEGER_CONST
-IDENT         : ;
-INTEGER_CONST : ;
+IDENT         : [a-zA-Z_] [a-zA-Z_0-9]*;
+INTEGER_CONST : '0' [xX] [0-9a-fA-F]+
+              | '0' [0-7]*
+              | [1-9] [0-9]*;
 
 WS : [ \t\r\n]+ -> skip ;
-LINE_COMMENT : '//' .*? '\n' -> skip ;
+LINE_COMMENT : '//' ~[\r\n]* -> skip ;
 
-// TODO: (Part1) finish the implementation of MULTILINE_COMMENT
-MULTILINE_COMMENT : ;
+MULTILINE_COMMENT : '/*' .*? '*/' -> skip ;
 
 // Optional: you can add some fragment rules to help you implement IDENT, INTEGER_CONST, and MULTILINE_COMMENT

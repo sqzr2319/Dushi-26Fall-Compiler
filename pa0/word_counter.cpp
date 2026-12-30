@@ -1,11 +1,19 @@
 #include <iostream>
+#include <sstream>
 #include <string>
 
 using namespace std;
 
 int countWord(const string& s, const string& target) {
-    // TODO: finish me
-    return 0;
+    istringstream words(s);
+    string word;
+    int count = 0;
+    while (words >> word) {
+        if (word == target) {
+            ++count;
+        }
+    }
+    return count;
 }
 
 int main() {

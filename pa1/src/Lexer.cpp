@@ -1,6 +1,16 @@
 #include "Lexer.hpp"
 #include <cctype>
 
+namespace {
+bool isDigit(int c) {
+  return c >= '0' && c <= '9';
+}
+
+bool isLetter(int c) {
+  return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+}
+}
+
 Lexer::Lexer(const std::string &input)
   : input(input), pos(0), peek(0), line(1) {
   if (input.empty()) {
@@ -11,15 +21,24 @@ Lexer::Lexer(const std::string &input)
 }
 
 void Lexer::advance() {
+  if (peek == EOF_CHAR) return;
   if (peek == '\n') ++line;
-  // TODO: finish me. The advance() method moves the pointer 'pos' forward by one position. 
-  // When the end of the string is reached, set 'peek' to EOF_CHAR.
-  // You should use static_cast<unsigned char> to ensure 'peek' stores an unsigned char value.
+  ++pos;
+  peek = pos < static_cast<int>(input.size())
+    ? static_cast<unsigned char>(input[pos])
+    : EOF_CHAR;
 }
 
 void Lexer::resetPos(int newPos) {
-  // TODO: finish me. The resetPos(int newPos) method resets 'pos' to newPos 
-  // and updates 'peek' accordingly.
+  pos = newPos;
+  peek = pos < static_cast<int>(input.size())
+    ? static_cast<unsigned char>(input[pos])
+    : EOF_CHAR;
+
+  line = 1;
+  for (int i = 0; i < pos; ++i) {
+    if (input[i] == '\n') ++line;
+  }
 }
 
 DragonLexer::DragonLexer(const std::string &input)
@@ -34,58 +53,126 @@ Token DragonLexer::nextToken() {
     return WS();
   }
 
-  // TODO: finish me. You need to consider when to call ID()
-  
-  if (std::isdigit(peek)) {
+  if (isLetter(peek)) {
+    return ID();
+  }
+
+  if (isDigit(peek)) {
     return NUMBER();
   }
 
   int cur = peek;
+  int tokenLine = line;
   switch (cur) {
-    // TODO: finish me. You need to consider EQ, NE, LT, LE, GT, GE
+    case '=':
+      advance(); return Token(TokenType::EQ, "=", tokenLine);
+    case '<':
+      advance();
+      if (peek == '=') {
+        advance(); return Token(TokenType::LE, "<=", tokenLine);
+      }
+      if (peek == '>') {
+        advance(); return Token(TokenType::NE, "<>", tokenLine);
+      }
+      return Token(TokenType::LT, "<", tokenLine);
+    case '>':
+      advance();
+      if (peek == '=') {
+        advance(); return Token(TokenType::GE, ">=", tokenLine);
+      }
+      return Token(TokenType::GT, ">", tokenLine);
     case '(':
-      advance(); return Token(TokenType::L_PAREN, "(", line);
+      advance(); return Token(TokenType::L_PAREN, "(", tokenLine);
     case ')':
-      advance(); return Token(TokenType::R_PAREN, ")", line);
+      advance(); return Token(TokenType::R_PAREN, ")", tokenLine);
     case '{':
-      advance(); return Token(TokenType::L_BRACE, "{", line);
+      advance(); return Token(TokenType::L_BRACE, "{", tokenLine);
     case '}':
-      advance(); return Token(TokenType::R_BRACE, "}", line);
+      advance(); return Token(TokenType::R_BRACE, "}", tokenLine);
     case '[':
-      advance(); return Token(TokenType::L_BRACKET, "[", line);
+      advance(); return Token(TokenType::L_BRACKET, "[", tokenLine);
     case ']':
-      advance(); return Token(TokenType::R_BRACKET, "]", line);
+      advance(); return Token(TokenType::R_BRACKET, "]", tokenLine);
     case ',':
-      advance(); return Token(TokenType::COMMA, ",", line);
+      advance(); return Token(TokenType::COMMA, ",", tokenLine);
     case ';':
-      advance(); return Token(TokenType::SEMI, ";", line);
+      advance(); return Token(TokenType::SEMI, ";", tokenLine);
     case '+':
-      advance(); return Token(TokenType::PLUS, "+", line);
+      advance(); return Token(TokenType::PLUS, "+", tokenLine);
     case '-':
-      advance(); return Token(TokenType::MINUS, "-", line);
+      advance(); return Token(TokenType::MINUS, "-", tokenLine);
     case '*':
-      advance(); return Token(TokenType::MUL, "*", line);
+      advance(); return Token(TokenType::MUL, "*", tokenLine);
     case '/':
-      advance(); return Token(TokenType::DIV, "/", line);
+      advance(); return Token(TokenType::DIV, "/", tokenLine);
     case '.':
-      advance(); return Token(TokenType::DOT, ".", line);
+      advance(); return Token(TokenType::DOT, ".", tokenLine);
+    case '\'':
+      advance(); return Token(TokenType::SQUOTE, "'", tokenLine);
     default:
       char ch = static_cast<char>(peek);
       std::string s(1, ch);
       advance();
-      return Token(TokenType::UNKNOWN, s, line);
+      return Token(TokenType::UNKNOWN, s, tokenLine);
   }
 }
 
 Token DragonLexer::WS() {
-  // TODO: finish me. The WS() method should consume all whitespace characters (spaces, tabs, newlines)
-  return Token(TokenType::WS, " ", ???);
+  int startPos = pos;
+  int tokenLine = line;
+  while (peek != EOF_CHAR && std::isspace(static_cast<unsigned char>(peek))) {
+    advance();
+  }
+  return Token(TokenType::WS,
+               input.substr(startPos, pos - startPos), tokenLine);
 }
 
 Token DragonLexer::ID() {
-  // TODO: finish me. The ID() method should consume an identifier or keyword.
+  int startPos = pos;
+  int tokenLine = line;
+  while (isLetter(peek) || isDigit(peek)) {
+    advance();
+  }
+
+  Token token = kwTable.getKeyword(input.substr(startPos, pos - startPos));
+  token.line = tokenLine;
+  return token;
 }
 
 Token DragonLexer::NUMBER() {
-  // TODO: finish me. The NUMBER() method should consume an integer, real number, or scientific notation number.
+  int startPos = pos;
+  int tokenLine = line;
+
+  const auto consumeDigits = [this]() {
+    while (isDigit(peek)) {
+      advance();
+      if (peek == '\'' && pos + 1 < static_cast<int>(input.size()) &&
+          isDigit(static_cast<unsigned char>(input[pos + 1]))) {
+        advance();
+      }
+    }
+  };
+
+  consumeDigits();
+  TokenType type = TokenType::INT;
+  if (peek == '.' && pos + 1 < static_cast<int>(input.size()) &&
+      isDigit(static_cast<unsigned char>(input[pos + 1]))) {
+    advance();
+    consumeDigits();
+    type = TokenType::REAL;
+  }
+
+  if (peek == 'e' || peek == 'E') {
+    int exponentPos = pos;
+    advance();
+    if (peek == '+' || peek == '-') advance();
+    if (isDigit(peek)) {
+      consumeDigits();
+      type = TokenType::SCI;
+    } else {
+      resetPos(exponentPos);
+    }
+  }
+
+  return Token(type, input.substr(startPos, pos - startPos), tokenLine);
 }

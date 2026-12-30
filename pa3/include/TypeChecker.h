@@ -16,6 +16,16 @@ public:
   // Run the analysis over a compUnit tree and emit the diagnostics.
   void check(SysYParser::CompUnitContext *ctx);
 
-  // TODO: You need to implement the visitor methods for type checking.
-  // You may also add private helper methods or member variables if needed.
+  std::any visitFuncDef(SysYParser::FuncDefContext *ctx) override;
+  std::any visitBlock(SysYParser::BlockContext *ctx) override;
+  std::any visitConstDef(SysYParser::ConstDefContext *ctx) override;
+  std::any visitVarDef(SysYParser::VarDefContext *ctx) override;
+  std::any visitLVal(SysYParser::LValContext *ctx) override;
+  std::any visitUnaryExp(SysYParser::UnaryExpContext *ctx) override;
+private:
+  struct Diagnostic { size_t position; size_t line; int kind; };
+  void report(int kind, antlr4::tree::TerminalNode *ident);
+  void define(antlr4::tree::TerminalNode *ident, TypePtr type);
+  std::shared_ptr<Scope> scope_;
+  std::vector<Diagnostic> diagnostics_;
 };

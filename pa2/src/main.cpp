@@ -20,8 +20,12 @@ int main(int argc, char *argv[]) {
     return 1;
   }
 
-  // TODO: Create an ANTLR input stream from the file, then create a lexer and
-  // parser for TOML, and finally use the TOMLFormatter visitor to format the
-  // input.
+  ANTLRInputStream input(stream);
+  TOMLLexer lexer(&input);
+  CommonTokenStream tokens(&lexer);
+  TOMLParser parser(&tokens);
+  tree::ParseTree *tree = parser.toml();
+  TOMLFormatter formatter;
+  std::cout << std::any_cast<std::string>(formatter.visit(tree));
   return 0;
 }

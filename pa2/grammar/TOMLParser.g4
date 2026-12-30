@@ -11,10 +11,17 @@ line:
 	| COMMENT NL?
 	| NL;
 
-// TODO: finish me
-key_value:;
+key_value: key EQUALS value;
 
-// TODO: finish me
-table:;
+table: standard_table | array_table;
 
-// TODO: Implement the remaining TOML syntax rules mentioned in the PA2 documentation.
+standard_table: L_BRACKET key R_BRACKET;
+array_table: L_BRACKET L_BRACKET key R_BRACKET R_BRACKET;
+key: simple_key (DOT simple_key)*;
+simple_key: UNQUOTED_KEY | BASIC_STRING | LITERAL_STRING;
+value: BASIC_STRING | LITERAL_STRING | integer | floating_point | BOOLEAN | array | inline_table;
+integer: DEC_INT | HEX_INT | OCT_INT | BIN_INT;
+floating_point: FLOAT | INF | NAN;
+array: L_BRACKET array_sep (value (array_sep COMMA array_sep value)* array_sep COMMA? array_sep)? R_BRACKET;
+array_sep: (NL | COMMENT)*;
+inline_table: L_BRACE (key EQUALS value (COMMA key EQUALS value)*)? R_BRACE;
